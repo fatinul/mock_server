@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Door Detection Test Interface</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Work+Sans:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #f43f5e;
+      --bg-dark: #0f0f0f;
+      --bg-card: #1a1a1a;
+      --border: #2a2a2a;
+      --text-primary: #ffffff;
+      --text-secondary: #9ca3af;
+      --success: #10b981;
+      --error: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--bg-dark);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+      background-image: 
+        repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.02) 2px, rgba(255,255,255,0.02) 4px),
+        repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(255,255,255,0.02) 2px, rgba(255,255,255,0.02) 4px);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+      animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .header {
+      margin-bottom: 3rem;
+      border-left: 4px solid var(--primary);
+      padding-left: 1.5rem;
+    }
+
+    h1 {
+      font-family: 'Work Sans', sans-serif;
+      font-weight: 800;
+      font-size: 2.5rem;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.5rem;
+    }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-top: 0.5rem;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 0;
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--primary), transparent);
+    }
+
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 0;
+      padding: 3rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+    }
+
+    .upload-zone:hover {
+      border-color: var(--primary);
+      background: rgba(244, 63, 94, 0.05);
+    }
+
+    .upload-zone.dragover {
+      border-color: var(--primary);
+      background: rgba(244, 63, 94, 0.1);
+      transform: scale(1.02);
+    }
+
+    .upload-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+
+    .upload-text {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .upload-text strong {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .preview-container {
+      margin-top: 1.5rem;
+      display: none;
+    }
+
+    .preview-container.active {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .preview-image {
+      width: 100%;
+      height: auto;
+      max-height: 400px;
+      object-fit: contain;
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+    }
+
+    .file-info {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: var(--bg-dark);
+      border-left: 3px solid var(--primary);
+      font-size: 0.75rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .file-info-item {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .file-info-label {
+      color: var(--text-secondary);
+    }
+
+    button {
+      width: 100%;
+      padding: 1rem 2rem;
+      background: var(--primary);
+      color: var(--text-primary);
+      border: none;
+      font-family: 'Work Sans', sans-serif;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      position: relative;
+      overflow: hidden;
+    }
+
+    button::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transform: translate(-50%, -50%);
+      transition: width 0.6s, height 0.6s;
+    }
+
+    button:hover::before {
+      width: 300px;
+      height: 300px;
+    }
+
+    button:hover {
+      background: #e11d48;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(244, 63, 94, 0.3);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      background: var(--border);
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    button:disabled:hover {
+      box-shadow: none;
+    }
+
+    .loading {
+      display: none;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem;
+      background: var(--bg-dark);
+      border-left: 3px solid var(--warning);
+      margin-top: 1rem;
+      font-size: 0.875rem;
+    }
+
+    .loading.active {
+      display: flex;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .result {
+      display: none;
+      margin-top: 1.5rem;
+    }
+
+    .result.active {
+      display: block;
+      animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .door-status {
+      font-family: 'Work Sans', sans-serif;
+      font-weight: 800;
+      font-size: 1.5rem;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+    }
+
+    .door-status.open {
+      color: var(--success);
+    }
+
+    .door-status.closed {
+      color: var(--error);
+    }
+
+    .door-status.unknown {
+      color: var(--text-secondary);
+    }
+
+    .inference-time {
+      margin-left: auto;
+      padding: 0.5rem 1rem;
+      background: var(--bg-dark);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .json-output {
+      background: var(--bg-dark);
+      padding: 1.5rem;
+      border-left: 3px solid var(--primary);
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .json-output pre {
+      margin: 0;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      color: var(--text-primary);
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      padding: 0.5rem 1rem;
+      background: var(--border);
+      font-size: 0.75rem;
+      width: auto;
+    }
+
+    .copy-btn:hover {
+      background: var(--primary);
+    }
+
+    .detection-list {
+      margin-top: 1rem;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .detection-item {
+      padding: 1rem;
+      background: var(--bg-dark);
+      border-left: 3px solid var(--primary);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .detection-class {
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.875rem;
+    }
+
+    .detection-score {
+      padding: 0.25rem 0.75rem;
+      background: rgba(244, 63, 94, 0.2);
+      color: var(--primary);
+      font-size: 0.875rem;
+      border-radius: 2px;
+    }
+
+    .detection-bbox {
+      grid-column: 1 / -1;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 0.5rem;
+    }
+
+    .error {
+      padding: 1rem;
+      background: rgba(239, 68, 68, 0.1);
+      border-left: 3px solid var(--error);
+      color: var(--error);
+      font-size: 0.875rem;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Door Detection</h1>
+      <div class="status-line">
+        <span class="status-dot"></span>
+        <span>TEST INTERFACE</span>
+        <span style="margin-left: auto; color: #6b7280;">v1.0</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="upload-zone" id="uploadZone">
+        <div class="upload-icon">📸</div>
+        <div class="upload-text">
+          <strong>Click to upload</strong> or drag and drop<br>
+          <span style="font-size: 0.75rem;">JPG, PNG, BMP supported</span>
+        </div>
+        <input type="file" id="fileInput" accept="image/*">
+      </div>
+
+      <div class="preview-container" id="previewContainer">
+        <img id="previewImage" class="preview-image" alt="Preview">
+        <div class="file-info" id="fileInfo"></div>
+      </div>
+
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <span>Running inference...</span>
+      </div>
+
+      <div class="error" id="error" style="display: none;"></div>
+    </div>
+
+    <button id="detectBtn" disabled>
+      <span>DETECT DOOR STATUS</span>
+    </button>
+
+    <div class="card result" id="result">
+      <div class="result-header">
+        <div class="door-status" id="doorStatus"></div>
+        <div class="inference-time" id="inferenceTime"></div>
+      </div>
+      
+      <div class="detection-list" id="detectionList"></div>
+
+      <div class="json-output">
+        <button class="copy-btn" id="copyBtn">COPY JSON</button>
+        <pre id="jsonOutput"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+    const previewContainer = document.getElementById('previewContainer');
+    const previewImage = document.getElementById('previewImage');
+    const fileInfo = document.getElementById('fileInfo');
+    const detectBtn = document.getElementById('detectBtn');
+    const loading = document.getElementById('loading');
+    const result = document.getElementById('result');
+    const doorStatus = document.getElementById('doorStatus');
+    const inferenceTime = document.getElementById('inferenceTime');
+    const detectionList = document.getElementById('detectionList');
+    const jsonOutput = document.getElementById('jsonOutput');
+    const copyBtn = document.getElementById('copyBtn');
+    const errorDiv = document.getElementById('error');
+
+    let selectedFile = null;
+
+    // Upload zone click
+    uploadZone.addEventListener('click', () => fileInput.click());
+
+    // Drag and drop
+    uploadZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadZone.classList.add('dragover');
+    });
+
+    uploadZone.addEventListener('dragleave', () => {
+      uploadZone.classList.remove('dragover');
+    });
+
+    uploadZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadZone.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleFile(files[0]);
+      }
+    });
+
+    // File input change
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFile(e.target.files[0]);
+      }
+    });
+
+    function handleFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showError('Please select an image file');
+        return;
+      }
+
+      selectedFile = file;
+      const reader = new FileReader();
+      
+      reader.onload = (e) => {
+        previewImage.src = e.target.result;
+        previewContainer.classList.add('active');
+        detectBtn.disabled = false;
+        result.classList.remove('active');
+        errorDiv.style.display = 'none';
+
+        // Show file info
+        fileInfo.innerHTML = `
+          <div class="file-info-item">
+            <span class="file-info-label">Name:</span>
+            <span>${file.name}</span>
+          </div>
+          <div class="file-info-item">
+            <span class="file-info-label">Size:</span>
+            <span>${(file.size / 1024).toFixed(2)} KB</span>
+          </div>
+          <div class="file-info-item">
+            <span class="file-info-label">Type:</span>
+            <span>${file.type}</span>
+          </div>
+        `;
+      };
+
+      reader.readAsDataURL(file);
+    }
+
+    function showError(message) {
+      errorDiv.textContent = message;
+      errorDiv.style.display = 'block';
+      setTimeout(() => {
+        errorDiv.style.display = 'none';
+      }, 5000);
+    }
+
+    // Detect button
+    detectBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+
+      detectBtn.disabled = true;
+      loading.classList.add('active');
+      result.classList.remove('active');
+      errorDiv.style.display = 'none';
+
+      const formData = new FormData();
+      formData.append('image', selectedFile);
+
+      try {
+        const response = await fetch('/detect', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await response.json();
+        displayResult(data);
+      } catch (error) {
+        showError(`Request failed: ${error.message}`);
+      } finally {
+        loading.classList.remove('active');
+        detectBtn.disabled = false;
+      }
+    });
+
+    function displayResult(data) {
+      if (!data.success) {
+        showError(data.error || 'Detection failed');
+        return;
+      }
+
+      // Door status
+      const status = data.door_status.replace('door_', '');
+      doorStatus.textContent = status;
+      doorStatus.className = 'door-status ' + status;
+
+      // Inference time
+      inferenceTime.textContent = `${data.inference_ms}ms`;
+
+      // Detections
+      if (data.detections && data.detections.length > 0) {
+        detectionList.innerHTML = data.detections.map(det => `
+          <div class="detection-item">
+            <div>
+              <div class="detection-class">${det.class}</div>
+              <div class="detection-bbox">
+                bbox: (${det.bbox.x1}, ${det.bbox.y1}) → (${det.bbox.x2}, ${det.bbox.y2})
+              </div>
+            </div>
+            <div class="detection-score">${(det.score * 100).toFixed(1)}%</div>
+          </div>
+        `).join('');
+      } else {
+        detectionList.innerHTML = '<div class="detection-item">No detections found</div>';
+      }
+
+      // JSON output
+      jsonOutput.textContent = JSON.stringify(data, null, 2);
+
+      result.classList.add('active');
+    }
+
+    // Copy JSON
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(jsonOutput.textContent);
+      const originalText = copyBtn.textContent;
+      copyBtn.textContent = 'COPIED!';
+      setTimeout(() => {
+        copyBtn.textContent = originalText;
+      }, 2000);
+    });
+  </script>
+</body>
+</html>
