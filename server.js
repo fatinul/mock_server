@@ -4,25 +4,47 @@ const PORT = 3000;
 
 app.use(express.json());
 
-// This is the endpoint the Python script will hit every 1 second
+let latestDetection = {
+    message: "No data received yet.",
+    timestamp: null
+};
+
 app.post('/webhook/inference', (req, res) => {
-    const { door_status, inference_ms, detections, timestamp } = req.body;
+    // Update the global variable with the incoming JSON
+    latestDetection = {
+        ...req.body,
+        server_received_at: new Date().toISOString()
+    };
 
-    // 1. Log the data (or save to DB / emit to Socket.io)
-    console.log(`[${timestamp}] Door is: ${door_status.toUpperCase()} (${inference_ms}ms)`);
+    console.log(`[${req.body.timestamp}] Status Updated: ${req.body.door_status}`);
+    res.json({ success: true });
+});
 
-    if (door_status === "door_open") {
-        // You could trigger an alert logic here
-        // console.log("ALERT: Door has been detected open!");
-    }
+app.get('/status', (req, res) => {
+    res.json(latestDetection);
+});
 
-    // 2. Respond to Python to acknowledge receipt
-    res.json({ success: true, received: true });
+app.get('/view', (req, res) => {
+    res.send(`
+        <html>
+            <body style="background: #121212; color: #00ff00; font-family: monospace; padding: 20px;">
+                <h1>Latest Door Status</h1>
+                <pre id="data">Waiting for data...</pre>
+                <script>
+                    setInterval(async () => {
+                        const res = await fetch('/status');
+                        const data = await res.json();
+                        document.getElementById('data').textContent = JSON.stringify(data, null, 4);
+                    }, 1000);
+                </script>
+            </body>
+        </html>
+    `);
 });
 
 app.get('/health', (req, res) => res.json({ status: 'running' }));
 
 app.listen(PORT, () => {
-    console.log(`Express Hub running on http://localhost:${PORT}`);
-    console.log(`Listening for RTSP inference updates at /webhook/inference`);
+    console.log(`Express Hub running on http://localhost:3000`);
+    console.log(`View latest JSON at: http://localhost:3000/status`);
 });
